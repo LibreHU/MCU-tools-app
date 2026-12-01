@@ -3,7 +3,7 @@
 # Avec un SDK Android : ANDROID_HOME (build-tools + platforms/android-28) suffit.
 # Sinon : ANDROID_JAR=.../android.jar  AAPT2=.../aapt2  et  D8=.../d8  ou  DX_JAR=.../dx.jar
 # Signature : KEYSTORE (defaut ./jacmcu.keystore, cree au besoin, non versionne), mot de passe KS_PASS (defaut android),
-# alias KS_ALIAS (defaut jacmcu). La CI signe avec la cle commune des applis LibreHU (keystore/librehu.jks).
+# alias KS_ALIAS (defaut jacmcu). La CI le signe ensuite avec la cle des applis LibreHU 2026 (tools/ci/sign_apps_key_2026.sh).
 set -e
 cd "$(dirname "$0")"
 # Versionnement derive de git : code = nombre de commits (monotone), nom = dernier tag + distance.
@@ -35,7 +35,7 @@ clang --target=armv7a-linux-gnueabi -marm -mfloat-abi=soft -O2 -ffreestanding -f
 echo "[2/6] ressources"
 "$AAPT2" compile --dir res -o $OUT/res.zip
 "$AAPT2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -o $OUT/base.apk $OUT/res.zip \
-	--min-sdk-version 23 --target-sdk-version 28 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
+	--min-sdk-version 28 --target-sdk-version 28 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
 
 echo "[3/6] javac"
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 -bootclasspath "$ANDROID_JAR" \
@@ -45,7 +45,7 @@ echo "[4/6] dex"
 if [ -n "$D8" ]; then
 	"$D8" --release --min-api 23 --lib "$ANDROID_JAR" --output $OUT/stage $(find $OUT/classes -name '*.class')
 else
-	java -jar "$DX_JAR" --dex --min-sdk-version=23 --output=$OUT/stage/classes.dex $OUT/classes
+	java -jar "$DX_JAR" --dex --min-sdk-version=28 --output=$OUT/stage/classes.dex $OUT/classes
 fi
 
 echo "[5/6] assemblage"
